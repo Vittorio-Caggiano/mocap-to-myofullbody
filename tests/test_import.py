@@ -75,3 +75,25 @@ def test_bones_seed_take_list(tmp_path):
   lst = tmp_path / "takes.csv"  # a CSV whose first column names the takes: filenames or trial names
   lst.write_text("trial,box\n# a comment\nA001_walk,0\nA001_walk,1\nrun__A001,\n")
   assert bones_seed.read_list([str(lst)], meta) == ["walk__A001", "run__A001"]
+
+
+def test_bones_seed_interrupted_index(tmp_path, monkeypatch):
+  """Only a complete clips.json marks a study ready for reuse."""
+  from types import SimpleNamespace
+
+  import pytest
+
+  def interrupt(index, stream, **kwargs):
+    stream.write("{")
+    raise OSError("interrupted write")
+
+  monkeypatch.setattr(bones_seed, "_model", lambda: SimpleNamespace(height_m=1.8))
+  monkeypatch.setattr(bones_seed.st, "write_profile", lambda *args: None)
+  with monkeypatch.context() as patch:
+    patch.setattr(bones_seed.json, "dump", interrupt)
+    with pytest.raises(OSError, match="interrupted write"):
+      bones_seed.finish(str(tmp_path), [], [])
+  path = tmp_path / "clips.json"
+  assert not path.exists()
+  bones_seed.finish(str(tmp_path), [], [])
+  assert path.is_file() and bones_seed._read_json(path) == {}

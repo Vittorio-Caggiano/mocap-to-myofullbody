@@ -280,8 +280,10 @@ def finish(study, rows, results, calibration_from=None):
   if failed:
     with open(os.path.join(study, "failed_clips.json"), "w") as f:
       json.dump(failed, f, indent=1)
-  with open(os.path.join(study, "clips.json"), "w") as f:
+  path = os.path.join(study, "clips.json")
+  with open(path + ".part", "w") as f:
     json.dump(index, f, indent=1)
+  os.replace(path + ".part", path)
   print(f"{study}: {len(index)} trials ({sum(v['frames'] / v['rate'] for v in index.values()) / 3600:.2f} h), "
         f"{len(anthro)} subjects, {len(failed)} failed", flush=True)
 
