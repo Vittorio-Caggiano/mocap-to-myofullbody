@@ -29,6 +29,12 @@ NPZ_DIR = config.NPZ_DIR
 IK_DIR = config.IK_DIR
 
 
+def speed_outliers(qd, rate, dtype):
+  """Allow one angular ULP at pi for the difference of two rounded poses."""
+  tolerance = float(np.spacing(np.dtype(dtype).type(np.pi))) * rate
+  return qd.max(1) > 15 + tolerance
+
+
 def qa(name, m, d, foot, task, task_kw=None):
   """task_kw: extra arguments of the task's qa_trial (mm: the model scaled to the subject)."""
   D = np.load(os.path.join(NPZ_DIR, f"{name}.npz"))
@@ -36,7 +42,8 @@ def qa(name, m, d, foot, task, task_kw=None):
   config.check_scale(os.path.join(IK_DIR, f"{name}.npz"), K)
   s, rate = float(K["scale"]), float(K["rate"])
   step = max(1, int(round(rate / QA_HZ)))
-  Q = K["qpos"].astype(np.float64)
+  stored = K["qpos"]
+  Q = stored.astype(np.float64)
   E = K["marker_err"]
   body = [i for i, l in enumerate(K["labels"]) if l not in config.marker_set().HEAD_LABELS]
   floor = float(D["floor_z"]) * s if "floor_z" in D else None
@@ -73,7 +80,7 @@ def qa(name, m, d, foot, task, task_kw=None):
     "frame_max_mm": [round(float(np.percentile(fm, q)) * 1e3, 1) for q in (50, 95)],
     "frames_rms_over_20mm": round(float(np.mean(fr > 0.02)), 4),
     "frames_max_over_40mm": round(float(np.mean(fm > 0.04)), 4),
-    "joint_speed_over_15rad_s_frac": round(float(np.mean(qd.max(1) > 15)), 4),
+    "joint_speed_over_15rad_s_frac": round(float(np.mean(speed_outliers(qd, rate, stored.dtype))), 4),
   }
   if floor is not None:
     r["sole_minus_floor_mm_median"] = round(float(np.median(sole) - floor) * 1e3, 1)

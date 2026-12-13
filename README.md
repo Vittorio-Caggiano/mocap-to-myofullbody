@@ -93,6 +93,8 @@ It runs every step in order: read the files, prepare the markers, calibrate and 
 | `--from kinetics` | start again at a step (`read`, `markers`, `calib`, `ik`, `qa`, `report`, `kinetics`, ...); `--to` stops after one, `--only` runs the named ones |
 | `S01_walk01 S01_walk02` | only these trials |
 
+See [CPU and GPU retargeting checks](docs-src/validation/retargeting.md) for the ball joint regression tests, a paired walking trial and a BONES-SEED pilot protocol.
+
 ### 7. Look at the results
 
 All results go into the folder the profile names as `root`:

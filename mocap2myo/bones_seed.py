@@ -107,16 +107,22 @@ def _rot_between(a, b):
   return np.eye(3) + K + K @ K / (1 + c)
 
 
+def _target_landmarks():
+  """Use the same standing height as the IK for the selected model."""
+  from mocap2myo import landmarks, profile
+  p = profile.selected()
+  res = landmarks.compute(p)
+  # The landmark height already includes soft tissue. An explicit profile height takes precedence.
+  height = p.data.get("height", {}).get("model_height", res.model_height)
+  return res.landmarks, float(height)
+
+
 class Model:
   """What the conversion needs from the model and the base rig, computed once per process."""
 
   def __init__(self, base_rig):
-    from mocap2myo import landmarks
     from mocap2myo import markerset
-    from mocap2myo import profile as prof
-    res = landmarks.compute("myofullbody")
-    lm = res.landmarks
-    self.height_m = float(res.model_height) + prof.load("myofullbody").soft_tissue  # the pipeline's model height
+    lm, self.height_m = _target_landmarks()
     pos = {k: v.pos for k, v in lm.items()}
     pos["neck_base"] = 0.5 * (pos["c7"] + pos["jugular"])
     ms = markerset.load("soma_bvh")

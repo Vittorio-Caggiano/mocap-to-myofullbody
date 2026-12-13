@@ -87,6 +87,7 @@ validation/parameters
 validation/sensitivity
 validation/joint-angles
 validation/public-data
+validation/retargeting
 validation/addbiomechanics
 validation/xsens
 validation/gap-benchmark

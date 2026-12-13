@@ -26,6 +26,17 @@ def test_kind_of():
     readers.kind_of("x.mat")
 
 
+def test_joint_speed_rounding(monkeypatch):
+  import numpy as np
+  monkeypatch.syspath_prepend(str(REPO))
+  from pipeline.qa import speed_outliers
+  q = np.array([0, 0.15, 0.301], dtype=np.float32)
+  speeds = np.diff(q.astype(float))[:, None] * 100
+  assert speeds[0, 0] > 15
+  assert speed_outliers(speeds, 100, q.dtype).tolist() == [False, True]
+  assert speed_outliers(speeds, 100, np.float64).tolist() == [True, True]
+
+
 def test_cli_help():
   r = subprocess.run([sys.executable, "-m", "mocap2myo.cli", "--help"], cwd=REPO, capture_output=True, text=True)
   assert r.returncode == 0 and "mocap2myo" in r.stdout

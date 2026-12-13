@@ -43,6 +43,24 @@ def test_bones_seed_names():
   assert bones_seed.names_for(r) == ("A021M", "A021M_idle-one-foot-left-001")
 
 
+def test_bones_seed_target_landmarks(monkeypatch):
+  from types import SimpleNamespace
+  from mocap2myo import landmarks, profile
+
+  target = SimpleNamespace(data={}, soft_tissue=0.031)
+  result = SimpleNamespace(landmarks={"hip_l": object()}, model_height=1.75)
+  monkeypatch.setattr(profile, "selected", lambda: target)
+
+  def compute(p):
+    assert p is target
+    return result
+
+  monkeypatch.setattr(landmarks, "compute", compute)
+  assert bones_seed._target_landmarks() == (result.landmarks, 1.75)
+  target.data["height"] = {"model_height": 1.8}
+  assert bones_seed._target_landmarks() == (result.landmarks, 1.8)
+
+
 def test_bones_seed_group():
   h = int(bones_seed.SOURCE_RATE * 3600)  # one hour of frames
   rows = ([_row(f"a{i}__A001", "A001", False, h) for i in range(2)] + [_row("b__A002", "A002", False, h)] +
@@ -54,8 +72,8 @@ def test_bones_seed_group():
 
 
 def test_write_profile(tmp_path):
-  s = tmp_path / "a000"
-  s.mkdir()
+  s = tmp_path / r"path\with\backslashes" / "a000"
+  s.mkdir(parents=True)
   p = study.write_profile(str(s), "bones_seed", "test")
   data = tomllib.loads(open(p).read())
   assert data["name"] == "a000" and data["paths"]["root"] == str(s)

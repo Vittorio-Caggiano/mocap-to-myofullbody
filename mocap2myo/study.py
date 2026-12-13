@@ -17,6 +17,7 @@ studies).
 from __future__ import annotations
 
 import glob
+import json
 import os
 import re
 import shutil
@@ -44,8 +45,9 @@ def write_profile(study, template, note):
   study = os.path.abspath(study)
   name = os.path.basename(study)
   text = src.read_text()
-  text, n_name = re.subn(r'(?m)^name = ".*"$', f'name = "{name}"', text, count=1)
-  text, n_root = re.subn(r'(?m)^root = ".*?"', f'root = "{study}"', text, count=1)
+  # Quote TOML strings and keep Windows backslashes out of regex replacement syntax.
+  text, n_name = re.subn(r'(?m)^name = ".*"$', lambda _: f'name = {json.dumps(name, ensure_ascii=False)}', text, count=1)
+  text, n_root = re.subn(r'(?m)^root = ".*?"', lambda _: f'root = {json.dumps(study, ensure_ascii=False)}', text, count=1)
   if not (n_name and n_root):
     raise SystemExit(f"{src}: needs a top-level name = \"...\" and a [paths] root = \"...\" line")
   path = os.path.join(study, f"{name}.toml")
